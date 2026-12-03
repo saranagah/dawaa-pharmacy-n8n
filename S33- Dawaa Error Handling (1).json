@@ -1,0 +1,967 @@
+{
+  "name": "S33- Dawaa Error Handling",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        -192
+      ],
+      "id": "32ca462b-e90f-4e5b-8e0d-04c2955ae4da",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2121581696,
+          "mode": "list",
+          "cachedResultName": "Errors",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=2121581696"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.time }}",
+            "workflow": "={{ $json.workflow }}",
+            "error_message": "={{ $json.message }}",
+            "node": "={{ $json.node }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "workflow",
+              "displayName": "workflow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "node",
+              "displayName": "node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payload",
+              "displayName": "payload",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -592,
+        -192
+      ],
+      "id": "9a292f5b-da67-4109-89cd-836c7186d193",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UVBriBoSQ1JvWJ2f",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn any failure into one row: which workflow, which node, what kind of error.\nconst e = $json.execution || {}; const wf = $json.workflow || {};\nconst msg = String(e.error?.message || $json.trigger?.error?.message || 'Unknown error').slice(0, 500);\nconst rules = [[/401|403|unauthori[sz]ed|invalid.*(token|credentials)|expired/i,'auth','critical'],[/429|rate limit|too many requests|quota/i,'rate_limit','warning'],\n [/ETIMEDOUT|ECONNRESET|ENOTFOUND|timeout|socket hang up|aborted/i,'network','warning'],[/VALIDATION:/,'validation','info'],\n [/AI_OUTPUT:|JSON|Unexpected token/i,'ai_output','warning'],[/PUT_[A-Z_]+|chat not found|not configured/i,'config','critical']];\nconst [, type, severity] = rules.find(([re]) => re.test(msg)) || [null, 'unknown', 'warning'];\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '',\n  type, severity, message: msg, execution_url: e.url || '',\n  text: (severity === 'critical' ? '🚨' : '⚠️') + ' ' + (wf.name || 'Workflow') + ' · ' + type + '\\nNode: ' + (e.lastNodeExecuted || '?') + '\\n' + msg + '\\n' + (e.url || '') } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -816,
+        -192
+      ],
+      "id": "bba9e243-5c70-466c-9f71-e9051fc70d78",
+      "name": "Classify Error"
+    },
+    {
+      "parameters": {
+        "chatId": "5603030846",
+        "text": "={{ $('Classify Error').item.json.text }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": []
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -368,
+        -192
+      ],
+      "id": "3131a11b-04d0-4f2d-87ba-92dc7a19eef2",
+      "name": "Alert Team",
+      "webhookId": "38ad20a2-e8fd-476f-a4a7-6f8e963e113c",
+      "credentials": {
+        "telegramApi": {
+          "id": "VehZHYAOmYFYGy4D",
+          "name": "Telegram account"
+        }
+      },
+      "notes": "المفروض يبقى شات تانى، بس بما إننا بنتست: خليها فى نفس الشات"
+    },
+    {
+      "parameters": {
+        "sendTo": "sara.nagah.mohamed@gmail.com",
+        "subject": "={{ 'CRITICAL: ' + $('Classify Error').item.json.workflow + ' · ' + $('Classify Error').item.json.type }}",
+        "emailType": "text",
+        "message": "={{ $('Classify Error').item.json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        -208
+      ],
+      "id": "b93e9ab0-b104-4359-aec5-d8bee73b6ad6",
+      "name": "Send a message",
+      "webhookId": "48945105-0560-483b-bb2b-9b27ddedb264",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fzjkOc84ltN3RmEZ",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1056,
+        -16
+      ],
+      "id": "5629c9e2-fc0c-4628-ad27-d5a8cd2b47d4",
+      "name": "Every 15 Minutes"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1109159035,
+          "mode": "list",
+          "cachedResultName": "Reservations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=1109159035"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "reserved"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -832,
+        -16
+      ],
+      "id": "263c57e7-183f-41fa-8ed7-31b4db73e407",
+      "name": "Read Reservations",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UVBriBoSQ1JvWJ2f",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 405693728,
+          "mode": "list",
+          "cachedResultName": "Catalog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=405693728"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -608,
+        -16
+      ],
+      "id": "4acc885b-5a76-47ea-9d83-f7f483e8d276",
+      "name": "Read Catalog",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UVBriBoSQ1JvWJ2f",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reservations not picked up within 2 hours expire, and their stock goes back on the shelf.\nconst now = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nreturn $('Read Reservations').all().map(i => i.json).filter(r => r.res_id && r.expires_at && r.expires_at < now).map(r => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        -16
+      ],
+      "id": "81332352-8f10-4e4d-9ec7-7f3a536d81cb",
+      "name": "Expired Lines",
+      "notes": "بقارن واشوف ال\nexpiration date \nعدى ولا لا"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "=1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1109159035,
+          "mode": "list",
+          "cachedResultName": "Reservations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=1109159035"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "res_id": "={{ $json.res_id }}",
+            "created_at": "={{ $json.created_at }}",
+            "customer_id": "={{ $json.customer_id }}",
+            "status": "Expired"
+          },
+          "matchingColumns": [
+            "res_id"
+          ],
+          "schema": [
+            {
+              "id": "res_id",
+              "displayName": "res_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_id",
+              "displayName": "customer_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "wa_phone_id",
+              "displayName": "wa_phone_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "qty",
+              "displayName": "qty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_egp",
+              "displayName": "total_egp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "pharmacist",
+              "displayName": "pharmacist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "note",
+              "displayName": "note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -144,
+        -16
+      ],
+      "id": "0ce3a282-7a63-4fb1-97f0-426aa67217fc",
+      "name": "Mark Expired",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UVBriBoSQ1JvWJ2f",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1429964170204897",
+        "recipientPhoneNumber": "={{ $('Expired Lines').item.json.customer_id }}",
+        "textBody": "={{ 'Your reservation for ' + $('Expired Lines').item.json.name + ' expired after 2 hours. Send us a message to reserve again. / انتهى حجز ' + $('Expired Lines').item.json.name + '. ابعتلنا لو حابب تحجز تاني.' }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        -16
+      ],
+      "id": "8b81a856-7780-400a-bfc5-4eedd4d4faee",
+      "name": "Notify Client",
+      "webhookId": "365d2a2f-46f2-4805-8507-c19ec549c4ae",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "V4OQQ2RfzXSECFQT",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Add the expired quantities back per SKU (several lines can hold the same medicine).\nconst now = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nconst back = {};\nfor (const r of $('Read Reservations').all().map(i => i.json)) if (r.res_id && r.expires_at && r.expires_at < now) back[r.sku] = (back[r.sku] || 0) + Number(r.qty);\nconst cat = Object.fromEntries($('Read Catalog').all().map(i => [i.json.sku, i.json]));\nreturn Object.entries(back).filter(([s]) => cat[s]).map(([sku, q]) => ({ json: { sku, stock: Number(cat[sku].stock) + q } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -384,
+        176
+      ],
+      "id": "57aaa844-edb0-49f0-b631-9cf3a83f2ed3",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 405693728,
+          "mode": "list",
+          "cachedResultName": "Catalog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=405693728"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "stock": "={{ $json.stock }}",
+            "sku": "={{ $json.sku }}"
+          },
+          "matchingColumns": [
+            "sku"
+          ],
+          "schema": [
+            {
+              "id": "sku",
+              "displayName": "sku",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "active_ingredient",
+              "displayName": "active_ingredient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "strength",
+              "displayName": "strength",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "form",
+              "displayName": "form",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "price_egp",
+              "displayName": "price_egp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "stock",
+              "displayName": "stock",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reorder_level",
+              "displayName": "reorder_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "controlled",
+              "displayName": "controlled",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -144,
+        176
+      ],
+      "id": "280b8bd5-26c4-43b4-948c-976053089dc9",
+      "name": "Update Stock",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UVBriBoSQ1JvWJ2f",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 22 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1072,
+        336
+      ],
+      "id": "cb53e30d-e3c8-43a4-92de-b52ecc842fdf",
+      "name": "Every Day 22:00",
+      "notes": "عايز أقول: كل يوم الساعة 10 بلليل"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 405693728,
+          "mode": "list",
+          "cachedResultName": "Catalog",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=405693728"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -848,
+        336
+      ],
+      "id": "4916110d-4860-4713-8062-b04238549dfd",
+      "name": "Read Catalog1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "UVBriBoSQ1JvWJ2f",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const LIMIT = 200;\n\nconst low = $input.all()\n  .map(i => i.json)\n  .filter(p => p.sku && p.stock !== '' && p.stock !== undefined && Number(p.stock) < LIMIT);\n\nif (!low.length) return [];\n\nreturn [{\n  json: {\n    text: '📦 Reorder list (' + low.length + '):\\n' +\n      low.map(p => '· ' + p.sku + ' ' + p.name + ' ' + p.strength + ' · stock ' + p.stock).join('\\n')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -624,
+        336
+      ],
+      "id": "78cff9a2-68e4-4902-9af4-cfee55f6e6d2",
+      "name": "Find Low Stock",
+      "notes": "هات الحاجات اللى الاستوك بتاعها أقل من 10 "
+    },
+    {
+      "parameters": {
+        "chatId": "5603030846",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -384,
+        336
+      ],
+      "id": "bed5f47a-e7ed-4f6b-9272-1461d95b10a0",
+      "name": "Post Reorder List",
+      "webhookId": "19894af6-fcf0-4f15-9287-5f6faa454188",
+      "credentials": {
+        "telegramApi": {
+          "id": "VehZHYAOmYFYGy4D",
+          "name": "Telegram account"
+        }
+      },
+      "notes": "المفروض يبقى شات تانى، بس بما إننا بنتست: خليها فى نفس الشات"
+    },
+    {
+      "parameters": {
+        "sendTo": "sara.nagah.mohamed@gmail.com",
+        "subject": "={{ $('Find Low Stock').item.json.text }}",
+        "emailType": "text",
+        "message": "={{ $('Find Low Stock').item.json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        528
+      ],
+      "id": "78f50348-fd04-4cb8-b7e5-15f90687da28",
+      "name": "Post Reorder List1",
+      "webhookId": "05647b4b-e480-466a-a4c2-f2d2539693a9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fzjkOc84ltN3RmEZ",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "511120d3-90f7-447d-a7ef-0cf42f6aa435",
+              "leftValue": "={{ $('Classify Error').item.json.severity }}",
+              "rightValue": "critical",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -192,
+        -192
+      ],
+      "id": "129c0ca4-39fa-4de6-99f0-5a9d96653348",
+      "name": "Critical"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Classify Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Alert Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Error": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Read Reservations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Reservations": {
+      "main": [
+        [
+          {
+            "node": "Read Catalog",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Catalog": {
+      "main": [
+        [
+          {
+            "node": "Expired Lines",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expired Lines": {
+      "main": [
+        [
+          {
+            "node": "Mark Expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Expired": {
+      "main": [
+        [
+          {
+            "node": "Notify Client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Update Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Day 22:00": {
+      "main": [
+        [
+          {
+            "node": "Read Catalog1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Catalog1": {
+      "main": [
+        [
+          {
+            "node": "Find Low Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Low Stock": {
+      "main": [
+        [
+          {
+            "node": "Post Reorder List",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Post Reorder List1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Team": {
+      "main": [
+        [
+          {
+            "node": "Critical",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Critical": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "46afb61a-2b17-4cbc-9146-8c57c7dc0acb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "131668cd80a9b7bcc69ba94d11ca694f9764fe44eed1073fcfb05e7bb8ce46f5"
+  },
+  "nodeGroups": [],
+  "id": "1CwPhukbSskdz9qH",
+  "tags": []
+}
