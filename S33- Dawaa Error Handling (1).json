@@ -6,10 +6,10 @@
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        -1040,
-        -192
+        0,
+        0
       ],
-      "id": "32ca462b-e90f-4e5b-8e0d-04c2955ae4da",
+      "id": "ebe563bb-b843-406e-a26a-5365ce423df8",
       "name": "Error Trigger"
     },
     {
@@ -17,29 +17,30 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "value": "YOUR_ID",
           "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 2121581696,
+          "value": 161183782,
           "mode": "list",
-          "cachedResultName": "Errors",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=2121581696"
+          "cachedResultName": "Error"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "timestamp": "={{ $json.time }}",
+            "time": "={{ $json.time }}",
             "workflow": "={{ $json.workflow }}",
-            "error_message": "={{ $json.message }}",
-            "node": "={{ $json.node }}"
+            "node": "={{ $json.node }}",
+            "type": "={{ $json.type }}",
+            "message": "={{ $json.message }}",
+            "execution_url": "={{ $json.execution_url }}"
           },
           "matchingColumns": [],
           "schema": [
             {
-              "id": "timestamp",
-              "displayName": "timestamp",
+              "id": "time",
+              "displayName": "time",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -68,8 +69,8 @@
               "removed": false
             },
             {
-              "id": "error_message",
-              "displayName": "error_message",
+              "id": "type",
+              "displayName": "type",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -78,8 +79,18 @@
               "removed": false
             },
             {
-              "id": "payload",
-              "displayName": "payload",
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -96,17 +107,11 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -592,
-        -192
+        448,
+        0
       ],
-      "id": "9a292f5b-da67-4109-89cd-836c7186d193",
-      "name": "Append row in sheet",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "UVBriBoSQ1JvWJ2f",
-          "name": "Google Sheets account"
-        }
-      }
+      "id": "af72d338-862a-4f52-a4d3-93118aaa1c8a",
+      "name": "Append row in sheet"
     },
     {
       "parameters": {
@@ -115,15 +120,48 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -816,
-        -192
+        224,
+        0
       ],
-      "id": "bba9e243-5c70-466c-9f71-e9051fc70d78",
+      "id": "836a4e30-fbc9-4ee4-95da-3fe7cb0124c7",
       "name": "Classify Error"
     },
     {
       "parameters": {
-        "chatId": "5603030846",
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "58f0b100-275a-4238-b7c1-a4c59b4929a0",
+              "leftValue": "={{ $('Classify Error').item.json.severity }}",
+              "rightValue": "critical",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "8d6d84d8-51f4-43d2-976d-e32794ad205d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHATID",
         "text": "={{ $('Classify Error').item.json.text }}",
         "replyMarkup": "inlineKeyboard",
         "inlineKeyboard": {
@@ -136,23 +174,16 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -368,
-        -192
+        672,
+        0
       ],
-      "id": "3131a11b-04d0-4f2d-87ba-92dc7a19eef2",
+      "id": "9312e0ab-e080-49f5-90f4-ed0fe4b910fc",
       "name": "Alert Team",
-      "webhookId": "38ad20a2-e8fd-476f-a4a7-6f8e963e113c",
-      "credentials": {
-        "telegramApi": {
-          "id": "VehZHYAOmYFYGy4D",
-          "name": "Telegram account"
-        }
-      },
       "notes": "المفروض يبقى شات تانى، بس بما إننا بنتست: خليها فى نفس الشات"
     },
     {
       "parameters": {
-        "sendTo": "sara.nagah.mohamed@gmail.com",
+        "sendTo": "YOUR_SENDTO",
         "subject": "={{ 'CRITICAL: ' + $('Classify Error').item.json.workflow + ' · ' + $('Classify Error').item.json.type }}",
         "emailType": "text",
         "message": "={{ $('Classify Error').item.json.text }}",
@@ -161,18 +192,11 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        32,
-        -208
+        1136,
+        -16
       ],
-      "id": "b93e9ab0-b104-4359-aec5-d8bee73b6ad6",
-      "name": "Send a message",
-      "webhookId": "48945105-0560-483b-bb2b-9b27ddedb264",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "fzjkOc84ltN3RmEZ",
-          "name": "Gmail account 3"
-        }
-      }
+      "id": "7091b14b-068f-491f-9bda-b8554a6c7508",
+      "name": "Send a message"
     },
     {
       "parameters": {
@@ -188,25 +212,24 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        -1056,
-        -16
+        0,
+        192
       ],
-      "id": "5629c9e2-fc0c-4628-ad27-d5a8cd2b47d4",
+      "id": "e856b481-c06d-4502-836c-034768f2bc14",
       "name": "Every 15 Minutes"
     },
     {
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "value": "YOUR_ID",
           "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 1109159035,
+          "value": 1916289934,
           "mode": "list",
-          "cachedResultName": "Reservations",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=1109159035"
+          "cachedResultName": "Reservations"
         },
         "filtersUI": {
           "values": [
@@ -221,48 +244,38 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -832,
-        -16
+        224,
+        192
       ],
-      "id": "263c57e7-183f-41fa-8ed7-31b4db73e407",
-      "name": "Read Reservations",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "UVBriBoSQ1JvWJ2f",
-          "name": "Google Sheets account"
-        }
-      }
+      "id": "55a2ffef-dfa1-4cd9-9f76-8ca6169f4109",
+      "name": "Read Reservations"
     },
     {
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "value": "YOUR_ID",
           "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 405693728,
+          "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Catalog",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=405693728"
+          "cachedResultName": "Catalog"
+        },
+        "filtersUI": {
+          "values": []
         },
         "options": {}
       },
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -608,
-        -16
+        448,
+        192
       ],
-      "id": "4acc885b-5a76-47ea-9d83-f7f483e8d276",
-      "name": "Read Catalog",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "UVBriBoSQ1JvWJ2f",
-          "name": "Google Sheets account"
-        }
-      }
+      "id": "07de119d-48bc-4764-82fe-27c360fba76b",
+      "name": "Read Catalog"
     },
     {
       "parameters": {
@@ -271,10 +284,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -384,
-        -16
+        672,
+        192
       ],
-      "id": "81332352-8f10-4e4d-9ec7-7f3a536d81cb",
+      "id": "dd952042-2e6f-4ce9-a507-bf2df73dc019",
       "name": "Expired Lines",
       "notes": "بقارن واشوف ال\nexpiration date \nعدى ولا لا"
     },
@@ -283,23 +296,20 @@
         "operation": "update",
         "documentId": {
           "__rl": true,
-          "value": "=1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "value": "YOUR_ID",
           "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 1109159035,
+          "value": 1916289934,
           "mode": "list",
-          "cachedResultName": "Reservations",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=1109159035"
+          "cachedResultName": "Reservations"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
             "res_id": "={{ $json.res_id }}",
-            "created_at": "={{ $json.created_at }}",
-            "customer_id": "={{ $json.customer_id }}",
-            "status": "Expired"
+            "status": "expired"
           },
           "matchingColumns": [
             "res_id"
@@ -322,7 +332,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "customer_id",
@@ -331,7 +342,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "wa_phone_id",
@@ -340,7 +352,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "customer_name",
@@ -349,7 +362,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "sku",
@@ -358,7 +372,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "name",
@@ -367,7 +382,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "qty",
@@ -376,7 +392,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "total_egp",
@@ -385,7 +402,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "status",
@@ -394,7 +412,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": false
             },
             {
               "id": "expires_at",
@@ -403,7 +422,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "pharmacist",
@@ -412,7 +432,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "note",
@@ -421,7 +442,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "row_number",
@@ -443,22 +465,16 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -144,
-        -16
+        912,
+        192
       ],
-      "id": "0ce3a282-7a63-4fb1-97f0-426aa67217fc",
-      "name": "Mark Expired",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "UVBriBoSQ1JvWJ2f",
-          "name": "Google Sheets account"
-        }
-      }
+      "id": "71f6372e-162f-45f6-bf02-7e01868c764b",
+      "name": "Mark Expired"
     },
     {
       "parameters": {
         "operation": "send",
-        "phoneNumberId": "1429964170204897",
+        "phoneNumberId": "YOUR_PHONENUMBERID",
         "recipientPhoneNumber": "={{ $('Expired Lines').item.json.customer_id }}",
         "textBody": "={{ 'Your reservation for ' + $('Expired Lines').item.json.name + ' expired after 2 hours. Send us a message to reserve again. / انتهى حجز ' + $('Expired Lines').item.json.name + '. ابعتلنا لو حابب تحجز تاني.' }}",
         "additionalFields": {}
@@ -466,18 +482,11 @@
       "type": "n8n-nodes-base.whatsApp",
       "typeVersion": 1.1,
       "position": [
-        80,
-        -16
+        1136,
+        192
       ],
-      "id": "8b81a856-7780-400a-bfc5-4eedd4d4faee",
-      "name": "Notify Client",
-      "webhookId": "365d2a2f-46f2-4805-8507-c19ec549c4ae",
-      "credentials": {
-        "whatsAppApi": {
-          "id": "V4OQQ2RfzXSECFQT",
-          "name": "WhatsApp account"
-        }
-      }
+      "id": "bf4fe5e1-373f-49a9-9699-34612fcdd0d5",
+      "name": "Notify Client"
     },
     {
       "parameters": {
@@ -486,10 +495,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -384,
-        176
+        672,
+        384
       ],
-      "id": "57aaa844-edb0-49f0-b631-9cf3a83f2ed3",
+      "id": "cead821d-1742-41a4-a6e0-f73250d3b599",
       "name": "Code in JavaScript"
     },
     {
@@ -497,21 +506,20 @@
         "operation": "update",
         "documentId": {
           "__rl": true,
-          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "value": "YOUR_ID",
           "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 405693728,
+          "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Catalog",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=405693728"
+          "cachedResultName": "Catalog"
         },
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "stock": "={{ $json.stock }}",
-            "sku": "={{ $json.sku }}"
+            "sku": "={{ $json.sku }}",
+            "stock": "={{ $json.stock }}"
           },
           "matchingColumns": [
             "sku"
@@ -534,7 +542,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "active_ingredient",
@@ -543,7 +552,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "strength",
@@ -552,7 +562,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "form",
@@ -561,7 +572,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "price_egp",
@@ -570,7 +582,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "stock",
@@ -579,7 +592,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": false
             },
             {
               "id": "reorder_level",
@@ -588,7 +602,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "controlled",
@@ -597,7 +612,8 @@
               "defaultMatch": false,
               "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "canBeUsedToMatch": true,
+              "removed": true
             },
             {
               "id": "row_number",
@@ -619,17 +635,11 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -144,
-        176
+        912,
+        384
       ],
-      "id": "280b8bd5-26c4-43b4-948c-976053089dc9",
-      "name": "Update Stock",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "UVBriBoSQ1JvWJ2f",
-          "name": "Google Sheets account"
-        }
-      }
+      "id": "7713fe2f-3d63-44f9-aadc-708f71373c05",
+      "name": "Update Stock"
     },
     {
       "parameters": {
@@ -645,10 +655,10 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        -1072,
-        336
+        -16,
+        592
       ],
-      "id": "cb53e30d-e3c8-43a4-92de-b52ecc842fdf",
+      "id": "ffa4fc2c-9b87-4d96-8b8f-b9efa57447dc",
       "name": "Every Day 22:00",
       "notes": "عايز أقول: كل يوم الساعة 10 بلليل"
     },
@@ -656,50 +666,46 @@
       "parameters": {
         "documentId": {
           "__rl": true,
-          "value": "1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs",
+          "value": "YOUR_ID",
           "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": 405693728,
+          "value": "gid=0",
           "mode": "list",
-          "cachedResultName": "Catalog",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MtvpqkV8JSJIjROlr__oFHSL1gajN8V2CIv9eC-qUPs/edit#gid=405693728"
+          "cachedResultName": "Catalog"
+        },
+        "filtersUI": {
+          "values": []
         },
         "options": {}
       },
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -848,
-        336
+        208,
+        592
       ],
-      "id": "4916110d-4860-4713-8062-b04238549dfd",
-      "name": "Read Catalog1",
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "UVBriBoSQ1JvWJ2f",
-          "name": "Google Sheets account"
-        }
-      }
+      "id": "48fe93ce-9bcf-49d3-9271-29b14f6a9e4d",
+      "name": "Read Catalog1"
     },
     {
       "parameters": {
-        "jsCode": "const LIMIT = 200;\n\nconst low = $input.all()\n  .map(i => i.json)\n  .filter(p => p.sku && p.stock !== '' && p.stock !== undefined && Number(p.stock) < LIMIT);\n\nif (!low.length) return [];\n\nreturn [{\n  json: {\n    text: '📦 Reorder list (' + low.length + '):\\n' +\n      low.map(p => '· ' + p.sku + ' ' + p.name + ' ' + p.strength + ' · stock ' + p.stock).join('\\n')\n  }\n}];"
+        "jsCode": "const low = $input.all().map(i => i.json).filter(p => p.sku && Number(p.stock) <= Number(p.reorder_level));\nif (!low.length) return [];\nreturn [{ json: { text: '📦 Reorder list (' + low.length + '):\\n' + low.map(p => '· ' + p.sku + ' ' + p.name + ' ' + p.strength + ' · stock ' + p.stock + ' (reorder at ' + p.reorder_level + ')').join('\\n') } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -624,
-        336
+        432,
+        592
       ],
-      "id": "78cff9a2-68e4-4902-9af4-cfee55f6e6d2",
+      "id": "7b244969-b66a-4d83-9b33-7e0b01249456",
       "name": "Find Low Stock",
       "notes": "هات الحاجات اللى الاستوك بتاعها أقل من 10 "
     },
     {
       "parameters": {
-        "chatId": "5603030846",
+        "chatId": "YOUR_CHATID",
         "text": "={{ $json.text }}",
         "additionalFields": {
           "appendAttribution": false
@@ -708,23 +714,16 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        -384,
-        336
+        672,
+        592
       ],
-      "id": "bed5f47a-e7ed-4f6b-9272-1461d95b10a0",
+      "id": "2f0e6889-507b-427a-b58b-bc9252091deb",
       "name": "Post Reorder List",
-      "webhookId": "19894af6-fcf0-4f15-9287-5f6faa454188",
-      "credentials": {
-        "telegramApi": {
-          "id": "VehZHYAOmYFYGy4D",
-          "name": "Telegram account"
-        }
-      },
       "notes": "المفروض يبقى شات تانى، بس بما إننا بنتست: خليها فى نفس الشات"
     },
     {
       "parameters": {
-        "sendTo": "sara.nagah.mohamed@gmail.com",
+        "sendTo": "YOUR_SENDTO",
         "subject": "={{ $('Find Low Stock').item.json.text }}",
         "emailType": "text",
         "message": "={{ $('Find Low Stock').item.json.text }}",
@@ -733,54 +732,13 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -384,
-        528
+        672,
+        784
       ],
-      "id": "78f50348-fd04-4cb8-b7e5-15f90687da28",
-      "name": "Post Reorder List1",
-      "webhookId": "05647b4b-e480-466a-a4c2-f2d2539693a9",
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "fzjkOc84ltN3RmEZ",
-          "name": "Gmail account 3"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "511120d3-90f7-447d-a7ef-0cf42f6aa435",
-              "leftValue": "={{ $('Classify Error').item.json.severity }}",
-              "rightValue": "critical",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        -192,
-        -192
-      ],
-      "id": "129c0ca4-39fa-4de6-99f0-5a9d96653348",
-      "name": "Critical"
+      "id": "46b4e6ad-3cb0-47d7-b723-4cb6d1a11cb9",
+      "name": "Post Reorder List1"
     }
   ],
-  "pinData": {},
   "connections": {
     "Error Trigger": {
       "main": [
@@ -809,6 +767,28 @@
         [
           {
             "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Team": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
             "type": "main",
             "index": 0
           }
@@ -924,44 +904,16 @@
         ]
       ]
     },
-    "Alert Team": {
+    "Post Reorder List": {
       "main": [
-        [
-          {
-            "node": "Critical",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Critical": {
-      "main": [
-        [
-          {
-            "node": "Send a message",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate",
-    "timeSavedMode": "fixed",
-    "timezone": "Africa/Cairo",
-    "callerPolicy": "workflowsFromSameOwner",
-    "availableInMCP": false
+    "binaryMode": "separate"
   },
-  "versionId": "46afb61a-2b17-4cbc-9146-8c57c7dc0acb",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "131668cd80a9b7bcc69ba94d11ca694f9764fe44eed1073fcfb05e7bb8ce46f5"
-  },
-  "nodeGroups": [],
-  "id": "1CwPhukbSskdz9qH",
-  "tags": []
+  "nodeGroups": []
 }
