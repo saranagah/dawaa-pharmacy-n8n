@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dawaa Pulse | نبض صيدلية دواء</title>
+<style>
+:root{--bg:#f3f8f7;--card:#fff;--ink:#12302f;--mut:#5d7977;--line:#d9e6e4;--pri:#0f8b7e;--warn:#d9822b;--bad:#c4372f;--ok:#1b7f3b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1b1a;--card:#142625;--ink:#e6f3f1;--mut:#93b0ad;--line:#254240;--pri:#3cc7b7;--warn:#f0a050;--bad:#ff7b72;--ok:#58d17a;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif;line-height:1.5}
+header{padding:22px 20px 8px;max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:26px}h1 span{color:var(--pri)}.sub{color:var(--mut);font-size:13px}
+button,label.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+main{max-width:1100px;margin:auto;padding:8px 20px 40px;display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.k b{display:block;font-size:28px}.k small{color:var(--mut)}.k.bad b{color:var(--bad)}.k.warn b{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+h2{margin:0 0 10px;font-size:16px}
+.row{display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.bar{position:relative;height:14px;background:var(--line);border-radius:7px}.bar i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--pri)}
+.bar.low i{background:var(--bad)}.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mut);font-weight:600}
+.chip{padding:2px 9px;border-radius:99px;font-size:12px;color:#fff;background:var(--mut)}.reserved{background:var(--ok)}.pending_pharmacist{background:var(--warn)}.rejected,.expired{background:var(--bad)}
+.empty{color:var(--mut);font-size:13px;padding:6px 0}.note{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Dawaa <span>Pulse</span> · نبض الصيدلية</h1>
+ <div class="sub" id="src"></div></div>
+ <label class="btn">تحميل ملف Excel محدّث<input id="f" type="file" accept=".xlsx" hidden></label>
+</header>
+<main>
+ <section class="kpis" id="kpis"></section>
+ <section class="grid">
+  <div class="card"><h2>المخزون مقابل حد إعادة الطلب</h2><div id="stock"></div><div class="note">الخط الأسود = حد إعادة الطلب · الأحمر = تحت الحد</div></div>
+  <div class="card"><h2>حالة الحجوزات</h2><div id="status"></div></div>
+ </section>
+ <section class="card"><h2>آخر الحجوزات</h2><div class="tw" id="res"></div><div class="note">أسماء العملاء مخفية للخصوصية، ولا تظهر أرقام الهواتف.</div></section>
+ <section class="card"><h2>سجل الأخطاء</h2><div class="tw" id="err"></div></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const DEFAULT={"Catalog": [{"sku": "P001", "name": "Panadol", "active_ingredient": "paracetamol", "strength": "500 mg", "form": "tablet", "price_egp": 45, "stock": 100, "reorder_level": 20, "controlled": "no"}, {"sku": "P002", "name": "Cetal", "active_ingredient": "paracetamol", "strength": "500 mg", "form": "tablet", "price_egp": 38, "stock": 60, "reorder_level": 20, "controlled": "no"}, {"sku": "P003", "name": "Brufen", "active_ingredient": "ibuprofen", "strength": "400 mg", "form": "tablet", "price_egp": 52, "stock": 80, "reorder_level": 20, "controlled": "no"}, {"sku": "P004", "name": "Augmentin", "active_ingredient": "amoxicillin/clavulanate", "strength": "1 g", "form": "tablet", "price_egp": 145, "stock": 30, "reorder_level": 10, "controlled": "no"}, {"sku": "P005", "name": "Tramadol", "active_ingredient": "tramadol", "strength": "50 mg", "form": "capsule", "price_egp": 60, "stock": 15, "reorder_level": 5, "controlled": "yes"}, {"sku": "P006", "name": "Vitamin C", "active_ingredient": "ascorbic acid", "strength": "1000 mg", "form": "effervescent", "price_egp": 85, "stock": 40, "reorder_level": 10, "controlled": "no"}], "Reservations": [{"res_id": "R-261120-EE5Z-1", "created_at": "2026-11-20 17:49", "customer_name": "Omneya Ahmed", "sku": "P001", "name": "Panadol 500 mg", "qty": 1, "total_egp": 45, "status": "reserved", "expires_at": "2026-11-20 19:49", "pharmacist": "Omneya", "note": "fuzzy match"}], "Errors": [{"timestamp": "2026-11-20 17:50", "workflow": "S33-continue dawaa", "node": "Read Catalog", "error_message": "Example row - delete me", "payload": ""}]};
+const $=id=>document.getElementById(id),n=v=>Number(v)||0,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mask=s=>String(s||'').split(/\s+/).filter(Boolean).map(w=>w[0]+'.').join(' ')||'-';
+const label={reserved:'محجوز',pending_pharmacist:'بانتظار الصيدلي',rejected:'مرفوض',expired:'منتهي'};
+function render(d,src){
+ const cat=d.Catalog||[],res=d.Reservations||[],err=d.Errors||[];
+ const low=cat.filter(c=>c.reorder_level!==undefined&&n(c.stock)<=n(c.reorder_level));
+ const value=res.filter(r=>r.status==='reserved').reduce((s,r)=>s+n(r.total_egp),0);
+ const pend=res.filter(r=>r.status==='pending_pharmacist').length;
+ const ctrl=cat.filter(c=>String(c.controlled).toLowerCase()==='yes').length;
+ const k=(t,v,c='')=>`<div class="card k ${c}"><small>${t}</small><b>${v}</b></div>`;
+ $('kpis').innerHTML=k('أصناف في الكتالوج',cat.length)+k('أصناف تحت حد الطلب',low.length,low.length?'bad':'')+k('أدوية خاضعة للرقابة',ctrl)+
+  k('إجمالي الحجوزات',res.length)+k('بانتظار الصيدلي',pend,pend?'warn':'')+k('قيمة المحجوز (جنيه)',value.toLocaleString('en-US'))+k('أخطاء مسجلة',err.length,err.length?'warn':'');
+ const mx=Math.max(1,...cat.map(c=>Math.max(n(c.stock),n(c.reorder_level))));
+ $('stock').innerHTML=cat.map(c=>{const l=c.reorder_level!==undefined&&n(c.stock)<=n(c.reorder_level);
+  return `<div class="row"><span>${esc(c.name)}</span><div class="bar ${l?'low':''}"><i style="width:${n(c.stock)/mx*100}%"></i><u style="right:auto;left:${n(c.reorder_level)/mx*100}%"></u></div><b>${n(c.stock)}</b></div>`}).join('')||'<div class="empty">لا توجد بيانات كتالوج</div>';
+ const st={};res.forEach(r=>st[r.status]=(st[r.status]||0)+1);
+ $('status').innerHTML=Object.entries(st).map(([s,c])=>`<div class="row" style="grid-template-columns:130px 1fr 40px"><span class="chip ${esc(s)}" style="width:max-content">${label[s]||esc(s)}</span><div class="bar"><i style="width:${c/res.length*100}%"></i></div><b>${c}</b></div>`).join('')||'<div class="empty">لا توجد حجوزات بعد</div>';
+ $('res').innerHTML=res.length?`<table><tr><th>رقم الحجز</th><th>الوقت</th><th>العميل</th><th>الدواء</th><th>الكمية</th><th>الإجمالي</th><th>الحالة</th><th>الصيدلي</th></tr>`+
+  res.slice().reverse().slice(0,20).map(r=>`<tr><td>${esc(r.res_id)}</td><td>${esc(r.created_at)}</td><td>${mask(r.customer_name)}</td><td>${esc(r.name)}</td><td>${n(r.qty)}</td><td>${n(r.total_egp)}</td><td><span class="chip ${esc(r.status)}">${label[r.status]||esc(r.status)}</span></td><td>${esc(r.pharmacist)||'-'}</td></tr>`).join('')+'</table>':'<div class="empty">لا توجد حجوزات بعد</div>';
+ $('err').innerHTML=err.length?`<table><tr><th>الوقت</th><th>Workflow</th><th>Node</th><th>الرسالة</th></tr>`+err.slice().reverse().slice(0,20).map(e=>`<tr><td>${esc(e.timestamp)}</td><td>${esc(e.workflow)}</td><td>${esc(e.node)}</td><td>${esc(e.error_message??e.message)}</td></tr>`).join('')+'</table>':'<div class="empty">لا توجد أخطاء</div>';
+ $('src').textContent=src;
+}
+$('f').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{const wb=XLSX.read(await file.arrayBuffer(),{cellDates:false});const d={};
+  ['Catalog','Reservations','Errors'].forEach(s=>{if(wb.Sheets[s])d[s]=XLSX.utils.sheet_to_json(wb.Sheets[s],{defval:''})});
+  if(!d.Catalog)throw 0;render(d,'المصدر: '+file.name+' (تم التحميل داخل المتصفح فقط)')}
+ catch(x){$('src').textContent='تعذّر قراءة الملف: لازم يحتوي على تبويب Catalog'}
+});
+render(DEFAULT,'المصدر: بيانات تجريبية من Dawaa_Pharmacy_Data (5).xlsx');
+</script>
+</body>
+</html>
